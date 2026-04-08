@@ -43,7 +43,12 @@ jobs:
             libxcursor-dev \
             libx11-dev \
             libssl-dev \
+            libpipewire-0.3-dev \
             pkg-config
+          # libpipewire-0.3-dev is required because `xcap` (screen capture)
+          # pulls in `libspa-sys`, which pkg-configs against libpipewire on
+          # Linux for Wayland capture support. Without it the Rust build
+          # fails in `libspa-sys`'s build.rs.
 
       - name: Cache cargo
         uses: actions/cache@v4
@@ -66,22 +71,9 @@ jobs:
   # Supply-chain & vulnerability scan. Runs on Linux only since the dep graph
   # is identical across platforms and audit tools are slow to set up on
   # macOS / Windows runners.
-  #
-  # Three independent vulnerability sources run here:
-  #   - cargo-audit    → RustSec advisory DB
-  #   - cargo-deny     → licenses, bans, sources (advisories handled above)
-  #   - OSV-Scanner    → Google's OSV DB, additional CVE coverage
-  #
-  # OSV results are uploaded as SARIF so they surface in the repository's
-  # Security → Code scanning tab alongside the CodeQL findings.
   audit:
-    name: cargo-audit + cargo-deny + osv-scanner
+    name: cargo-audit + cargo-deny
     runs-on: ubuntu-latest
-    permissions:
-      # Required for github/codeql-action/upload-sarif to publish results.
-      security-events: write
-      actions: read
-      contents: read
     steps:
       - uses: actions/checkout@v4
 
@@ -109,24 +101,22 @@ jobs:
           # so failures point at the right tool.
           arguments: --all-features bans licenses sources
 
-      # OSV-Scanner cross-checks Cargo.lock against Google's OSV database,
-      # which sometimes picks up CVEs before they land in RustSec. SARIF
-      # output is uploaded so findings show up in the GitHub Security tab.
-      - name: OSV-Scanner
-        uses: google/osv-scanner-action/osv-scanner-action@v1
-        with:
-          scan-args: |-
-            --recursive
-            --format=sarif
-            --output=osv-results.sarif
-            ./
-        # Don't fail the whole job on a single advisory — upload the SARIF
-        # regardless so the results are visible in the Security tab.
-        continue-on-error: true
-
-      - name: Upload OSV SARIF to code scanning
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
-        with:
-          sarif_file: osv-results.sarif
-          category: osv-scanner
+  # OSV-Scanner cross-checks Cargo.lock against Google's OSV database, which
+  # sometimes picks up CVEs before they land in RustSec. Uses the project's
+  # canonical reusable workflow, which handles SARIF generation and upload
+  # to the repository's Security → Code scanning tab.
+  #
+  # `fail-on-vuln: false` keeps a single advisory from failing the whole CI
+  # run — findings still surface in the Security tab for triage.
+  osv-scanner:
+    name: OSV-Scanner
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.3.5
+    with:
+      scan-args: |-
+        --recursive
+        ./
+      fail-on-vuln: false

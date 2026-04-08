@@ -1,17 +1,24 @@
 //! Global keyboard shortcuts using `global-hotkey`.
 //!
-//! The `GlobalHotKeyManager` is stored in a static `OnceLock` so the registered
-//! hotkeys persist for the lifetime of the process. Events are polled on a
-//! dedicated thread and forwarded to the shared service channel.
+//! The `GlobalHotKeyManager` must outlive the process — dropping it would
+//! unregister all the hotkeys. We keep it alive by leaking a box.
+//!
+//! We intentionally do NOT stash the manager in a `static`. On Windows the
+//! underlying `GlobalHotKeyManager` holds a raw HWND (`*mut c_void`), so it's
+//! `!Send` and `!Sync`; a shared static would fail to compile there. The
+//! manager is write-once anyway — the forwarder thread below only reads
+//! events from the `GlobalHotKeyEvent` global crossbeam channel, never the
+//! manager itself — so `Box::leak` is the simplest portable fix.
+//!
+//! Events are polled on a dedicated thread and forwarded to the shared
+//! service channel.
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
 use std::thread;
 use std::time::Duration;
 
 use global_hotkey::hotkey::{Code, HotKey, Modifiers};
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager};
-use parking_lot::Mutex;
 use tokio::sync::mpsc::UnboundedSender;
 
 use super::ServiceEvent;
@@ -57,8 +64,6 @@ impl Shortcut {
     }
 }
 
-static MANAGER: OnceLock<Mutex<Option<GlobalHotKeyManager>>> = OnceLock::new();
-
 /// Register the default shortcut set and spawn a forwarding thread.
 pub fn start(sender: UnboundedSender<ServiceEvent>) {
     let manager = match GlobalHotKeyManager::new() {
@@ -101,7 +106,10 @@ pub fn start(sender: UnboundedSender<ServiceEvent>) {
         id_map.insert(hotkey.id(), *shortcut);
     }
 
-    let _ = MANAGER.set(Mutex::new(Some(manager)));
+    // Keep the manager alive for the lifetime of the process. See the module
+    // doc for why this isn't a `static` — on Windows `GlobalHotKeyManager` is
+    // `!Send + !Sync` and would fail to compile there.
+    let _: &'static mut GlobalHotKeyManager = Box::leak(Box::new(manager));
 
     // Forwarder thread — global_hotkey uses a global crossbeam channel.
     thread::spawn(move || {
