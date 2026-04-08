@@ -12,20 +12,30 @@
 //! up automatically on process exit via `TempDir`'s `Drop` impl.
 
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
 
 use chrono::Local;
 use image::{DynamicImage, ImageFormat};
 use serde::{Deserialize, Serialize};
+
+// The secure temp dir and its path helper are only used by the macOS and
+// Linux native-capture backends (which shell out to `screencapture`,
+// `gnome-screenshot`, etc. and need a file to read back). On Windows the
+// `trigger_native_*` functions are stubs, so this helper is dead code there
+// — and `-D dead_code` in CI turns that into a hard error. Gate the whole
+// thing behind the same cfg as its callers.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+use std::sync::OnceLock;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 use tempfile::TempDir;
 
 /// Lazy per-process secure temp directory for screenshot scratch files.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 static SCREENSHOT_TEMP_DIR: OnceLock<TempDir> = OnceLock::new();
 
 /// Allocate a new path inside the per-process screenshot temp dir.
 ///
-/// On Unix the underlying directory is `0700` (per-user); on Windows it lives
-/// inside the per-user `%LOCALAPPDATA%\Temp`.
+/// On Unix the underlying directory is `0700` (per-user) via `mkdtemp(3)`.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn make_temp_screenshot_path() -> Result<PathBuf, CaptureError> {
     if SCREENSHOT_TEMP_DIR.get().is_none() {
         let new_dir = tempfile::Builder::new()

@@ -44,11 +44,15 @@ jobs:
             libx11-dev \
             libssl-dev \
             libpipewire-0.3-dev \
+            libgbm-dev \
             pkg-config
-          # libpipewire-0.3-dev is required because `xcap` (screen capture)
-          # pulls in `libspa-sys`, which pkg-configs against libpipewire on
-          # Linux for Wayland capture support. Without it the Rust build
-          # fails in `libspa-sys`'s build.rs.
+          # libpipewire-0.3-dev: `xcap` (screen capture) pulls in `libspa-sys`,
+          #   which pkg-configs against libpipewire on Linux for Wayland
+          #   capture support. Without it the build fails in libspa-sys's
+          #   build.rs at check-time.
+          # libgbm-dev: the test binary links against -lgbm (pulled in via
+          #   libwayshot-xcap → mesa EGL/GBM). Clippy doesn't link so it
+          #   doesn't need this, but `cargo test` does.
 
       - name: Cache cargo
         uses: actions/cache@v4
@@ -74,6 +78,13 @@ jobs:
   audit:
     name: cargo-audit + cargo-deny
     runs-on: ubuntu-latest
+    permissions:
+      # `rustsec/audit-check` posts its findings as a GitHub check run, which
+      # requires `checks: write`. Without this the job fails at the final step
+      # with "Resource not accessible by integration" even though the audit
+      # itself ran fine.
+      checks: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
 

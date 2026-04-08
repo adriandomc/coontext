@@ -63,6 +63,7 @@ jobs:
             libx11-dev \
             libssl-dev \
             libpipewire-0.3-dev \
+            libgbm-dev \
             pkg-config
 
       - name: Install Rust (rust only)
