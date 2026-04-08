@@ -107,10 +107,14 @@ jobs:
       - name: cargo-deny (licenses, bans, sources)
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
-          command: check
-          # Skip the `advisories` check here — handled by audit-check above —
-          # so failures point at the right tool.
-          arguments: --all-features bans licenses sources
+          # The v2 action passes `arguments` as a single literal argument to
+          # cargo-deny, so the `bans licenses sources` subcommand selectors
+          # must live in `command`, not in `arguments` — otherwise cargo-deny
+          # sees `bans` as a top-level positional and errors with
+          # `unrecognized subcommand 'bans'`. Advisories are skipped here
+          # because `cargo-audit` above handles them.
+          command: check bans licenses sources
+          arguments: --all-features
 
   # OSV-Scanner cross-checks Cargo.lock against Google's OSV database, which
   # sometimes picks up CVEs before they land in RustSec. Uses the project's
