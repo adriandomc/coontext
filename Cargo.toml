@@ -56,7 +56,7 @@ once_cell = "1.19"
 parking_lot = "0.12"
 
 # Async
-tokio = { version = "1.40", features = ["rt-multi-thread", "fs", "sync", "macros", "process", "time"] }
+tokio = { version = "1.51", features = ["rt-multi-thread", "fs", "sync", "macros", "process", "time"] }
 futures-util = "0.3"
 
 # Secure per-process temp directories (mode 0700 on Unix via mkdtemp)
