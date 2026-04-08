@@ -41,7 +41,7 @@ jobs:
     continue-on-error: ${{ matrix.continue-on-error }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       # Rust-only: install system deps so `cargo build` can actually link.
       # Matches the set in ci.yml so the two workflows stay in sync.
