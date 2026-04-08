@@ -24,7 +24,7 @@ iced = { version = "0.13", features = ["image", "svg", "canvas", "tokio", "advan
 
 # Text Editor Core
 ropey = "1.6"
-pulldown-cmark = "0.11"
+pulldown-cmark = "0.13"
 syntect = { version = "5.2", default-features = false, features = ["default-fancy"] }
 
 # Screenshot & Image
