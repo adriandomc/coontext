@@ -1,0 +1,24 @@
+# Rust build artifacts
+/target
+**/*.rs.bk
+
+# Coontext is a binary / application crate, so Cargo.lock IS committed to
+# guarantee reproducible builds. (Library crates would ignore it.)
+# https://doc.rust-lang.org/cargo/faq.html#why-have-cargolock-in-version-control
+
+# Editor / OS cruft
+.DS_Store
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# Local environment files — never commit these
+.env
+.env.*
+!.env.example
+
+# Coontext project data that might exist in-tree during dev
+/test-projects/
+/dev-data/

@@ -1,0 +1,42 @@
+# Dependabot keeps Coontext's cargo dependencies and GitHub Actions pinned
+# versions up to date. Updates are grouped where it makes sense so the PR
+# list stays manageable — a single weekly PR for the `iced` family is much
+# easier to review than one per sub-crate.
+#
+# Docs: https://docs.github.com/en/code-security/dependabot
+
+version: 2
+updates:
+  # Rust crates — the main dependency graph.
+  - package-ecosystem: cargo
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+      - rust
+    groups:
+      iced:
+        patterns:
+          - "iced"
+          - "iced_*"
+      tokio:
+        patterns:
+          - "tokio"
+          - "tokio-*"
+      serde:
+        patterns:
+          - "serde"
+          - "serde_*"
+
+  # Pinned action versions in the workflows under .github/workflows/.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    labels:
+      - dependencies
+      - ci
