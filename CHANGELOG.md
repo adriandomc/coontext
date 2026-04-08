@@ -40,6 +40,42 @@ backward compatibility — read the release notes carefully.
   CI, CodeQL, latest release, license, and Rust edition.
 - Five new unit tests for the editor widget's height-fill behavior.
 
+### Changed
+
+- **Dependency bumps** — caught up on the first batch of Dependabot
+  suggestions:
+  - `tokio` 1.40 → 1.51.1 (upstream bugfixes in semaphore and UDP
+    socket error handling)
+  - `thiserror` 1.0 → 2.0 (derive macro API unchanged for our usage;
+    note that `iced 0.13.1` still pulls in `thiserror 1.0.69`
+    transitively, so the lockfile now contains both majors)
+  - `directories` 5.0 → 6.0 (no API changes for `ProjectDirs::from`)
+  - `dark-light` 1.1 → 2.0 (`detect()` now returns `Result<Mode, _>`;
+    `Mode::Default` was replaced with `Mode::Unspecified`. Adapted
+    `src/app/theme.rs` to match, preserving the "default to dark"
+    behavior)
+  - `rfd` 0.14 → 0.17 (no API changes for `AsyncFileDialog`; migrated
+    transitively from `objc` to `objc2-*`)
+  - **GitHub Actions**: `actions/checkout@v4 → v6`,
+    `actions/cache@v4 → v5`, `actions/upload-artifact@v4 → v7`,
+    `actions/download-artifact@v4 → v8`,
+    `github/codeql-action@v3 → v4` (mostly Node.js 24 runtime upgrades
+    ahead of the Node 20 deprecation in June 2026)
+
+### Known outdated dependencies (held for `v0.2.0`)
+
+Three Dependabot bumps were deferred because they touch runtime-critical
+code (file watching, tray menu, keyboard shortcuts) that needs to be
+validated on real Linux and Windows hardware — which is exactly the
+scope of the `v0.2.0` cross-platform milestone. See `ROADMAP.md`.
+
+- `notify` 6.1 → 8.2 — two major bumps with known API churn in the
+  file-system watcher. Used by `src/services/watcher.rs`.
+- `tray-icon` 0.17 → 0.22 — five minor bumps on a pre-1.0 crate; tray
+  behavior on macOS/Linux/Windows is a top `v0.2.0` test target.
+- `global-hotkey` 0.6 → 0.7 — pre-1.0 minor bump; same platform
+  sensitivity as tray-icon.
+
 ### Fixed
 
 - **Editor right-click and click-below-text** — the markdown editor widget

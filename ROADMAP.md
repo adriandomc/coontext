@@ -37,6 +37,15 @@ see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
 - [ ] Publish an **`.msi`** (or at minimum a zipped `.exe` with a short
       install guide) for Windows.
 - [ ] Document per-platform install paths in the README.
+- [ ] **Catch up on the runtime-critical dependencies held from the
+      first Dependabot wave** — these were deferred because they
+      change behavior in code paths that need real-hardware validation
+      on Linux and Windows:
+  - [ ] `notify` 6.1 → 8.x (file-system watcher, `src/services/watcher.rs`)
+  - [ ] `tray-icon` 0.17 → 0.22 (system tray on all three platforms)
+  - [ ] `global-hotkey` 0.6 → 0.7 (global keyboard shortcuts; verify
+        the `Box::leak` workaround in `src/services/shortcuts.rs` is
+        still needed)
 
 ## `v0.3.0` — Distribution
 
