@@ -49,8 +49,15 @@ impl AppTheme {
 }
 
 fn detect_system() -> iced::Theme {
+    // dark-light 2.0 returns `Result<Mode, Error>` (previously it returned
+    // `Mode` directly with a `Default` variant for unknown). We map an error
+    // (platform detection failed, sandboxed environment) or `Unspecified`
+    // back to the dark theme, matching the 1.x behavior where `Mode::Default`
+    // was lumped in with `Mode::Dark`.
     match dark_light::detect() {
-        dark_light::Mode::Dark | dark_light::Mode::Default => iced::Theme::Dark,
-        dark_light::Mode::Light => iced::Theme::Light,
+        Ok(dark_light::Mode::Light) => iced::Theme::Light,
+        Ok(dark_light::Mode::Dark) | Ok(dark_light::Mode::Unspecified) | Err(_) => {
+            iced::Theme::Dark
+        }
     }
 }
