@@ -1,0 +1,84 @@
+name: CodeQL
+
+# Static application security testing via GitHub CodeQL. Runs on every push
+# to main, every PR into main, and once a week on Mondays to catch new
+# queries published to the default query suites.
+#
+# The Rust language extractor for CodeQL is still in beta as of 2026. If
+# the `rust` job fails on a given runner, we still want the `actions`
+# analysis to publish its SARIF results — so the Rust job is gated behind
+# `continue-on-error: true`.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Weekly Monday 07:17 UTC — avoids the top-of-hour thundering herd.
+    - cron: "17 7 * * 1"
+
+# Least-privilege token scope for the analysis job.
+permissions:
+  security-events: write
+  actions: read
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: rust
+            # Rust support is in beta; don't fail the whole workflow if the
+            # extractor or autobuild misbehaves.
+            continue-on-error: true
+          - language: actions
+            continue-on-error: false
+    continue-on-error: ${{ matrix.continue-on-error }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Rust-only: install system deps so `cargo build` can actually link.
+      # Matches the set in ci.yml so the two workflows stay in sync.
+      - name: Install Linux system deps (rust only)
+        if: matrix.language == 'rust'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgtk-3-dev \
+            libxkbcommon-dev \
+            libwayland-dev \
+            libxdo-dev \
+            libdbus-1-dev \
+            libxcb1-dev \
+            libxrandr-dev \
+            libxinerama-dev \
+            libxi-dev \
+            libxcursor-dev \
+            libx11-dev \
+            libssl-dev \
+            pkg-config
+
+      - name: Install Rust (rust only)
+        if: matrix.language == 'rust'
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          # Use the default + security-extended suites for broader coverage.
+          queries: security-extended
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v3
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:${{ matrix.language }}"

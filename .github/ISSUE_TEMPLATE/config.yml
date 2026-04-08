@@ -1,0 +1,12 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and discussion
+    url: https://github.com/adriandomc/coontext/discussions
+    about: |
+      For general questions, usage help, or open-ended discussion, please
+      use GitHub Discussions instead of the issue tracker.
+  - name: Report a security vulnerability
+    url: https://github.com/adriandomc/coontext/security/advisories/new
+    about: |
+      Please report security issues privately via GitHub Security Advisories
+      — never in a public issue. See SECURITY.md for the full policy.

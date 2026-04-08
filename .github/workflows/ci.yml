@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  check:
+    name: fmt + clippy + test
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Install Linux system deps
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgtk-3-dev \
+            libxkbcommon-dev \
+            libwayland-dev \
+            libxdo-dev \
+            libdbus-1-dev \
+            libxcb1-dev \
+            libxrandr-dev \
+            libxinerama-dev \
+            libxi-dev \
+            libxcursor-dev \
+            libx11-dev \
+            libssl-dev \
+            pkg-config
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: rustfmt
+        run: cargo fmt --all -- --check
+
+      - name: clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: test
+        run: cargo test --all
+
+  # Supply-chain & vulnerability scan. Runs on Linux only since the dep graph
+  # is identical across platforms and audit tools are slow to set up on
+  # macOS / Windows runners.
+  #
+  # Three independent vulnerability sources run here:
+  #   - cargo-audit    → RustSec advisory DB
+  #   - cargo-deny     → licenses, bans, sources (advisories handled above)
+  #   - OSV-Scanner    → Google's OSV DB, additional CVE coverage
+  #
+  # OSV results are uploaded as SARIF so they surface in the repository's
+  # Security → Code scanning tab alongside the CodeQL findings.
+  audit:
+    name: cargo-audit + cargo-deny + osv-scanner
+    runs-on: ubuntu-latest
+    permissions:
+      # Required for github/codeql-action/upload-sarif to publish results.
+      security-events: write
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-cargo-audit-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: cargo-audit (RustSec advisories)
+        uses: rustsec/audit-check@v2.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: cargo-deny (licenses, bans, sources)
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+          # Skip the `advisories` check here — handled by audit-check above —
+          # so failures point at the right tool.
+          arguments: --all-features bans licenses sources
+
+      # OSV-Scanner cross-checks Cargo.lock against Google's OSV database,
+      # which sometimes picks up CVEs before they land in RustSec. SARIF
+      # output is uploaded so findings show up in the GitHub Security tab.
+      - name: OSV-Scanner
+        uses: google/osv-scanner-action/osv-scanner-action@v1
+        with:
+          scan-args: |-
+            --recursive
+            --format=sarif
+            --output=osv-results.sarif
+            ./
+        # Don't fail the whole job on a single advisory — upload the SARIF
+        # regardless so the results are visible in the Security tab.
+        continue-on-error: true
+
+      - name: Upload OSV SARIF to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: osv-results.sarif
+          category: osv-scanner

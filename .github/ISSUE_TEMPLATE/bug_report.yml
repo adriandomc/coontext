@@ -1,0 +1,88 @@
+name: Bug report
+description: Report something that's broken, crashes, or behaves unexpectedly.
+title: "[Bug] "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug. Please fill out the form
+        below so we can reproduce and fix the issue.
+
+        **Before filing**: search existing issues to see if this is already
+        reported. If it is, add a comment there instead of opening a new one.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear and concise description of the bug.
+      placeholder: When I click X, the app does Y instead of Z.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: |
+        Minimal, numbered steps. Include the state the app was in when you
+        started (new project, existing project, empty file, etc.).
+      placeholder: |
+        1. Open a new project in `/tmp/test`
+        2. Create a new note called `foo.md`
+        3. Press `Ctrl+Opt+Cmd+R` and capture a region
+        4. Click inside the editor below the inserted image
+        5. Observe that ...
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and version
+      description: e.g. "macOS 26.4", "Ubuntu 24.04 (GNOME / Wayland)", "Windows 11 23H2"
+      placeholder: macOS 26.4
+    validations:
+      required: true
+
+  - type: input
+    id: coontext-version
+    attributes:
+      label: Coontext version
+      description: Output of `coontext --version`, or the commit hash if running from source.
+      placeholder: 0.1.0 (or commit `abc1234`)
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        Any relevant output from the terminal where Coontext was launched.
+        Paste as a code block, please.
+      render: shell
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or recordings
+      description: |
+        Drag and drop images or short recordings here. Especially helpful for
+        UI bugs (rendering glitches, layout issues, incorrect cursor
+        placement, etc.).
+
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Additional context
+      description: Anything else you think is relevant — installed tools, custom config, unusual setup.
